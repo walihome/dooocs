@@ -8,17 +8,18 @@ import type {
 import {
 	DAILY_VOTE_LIMIT,
 	PRESET_TAUNTS,
+	REALTIME_FEED_TABLE,
 	isJsonObject,
-	parseAppStatePayload,
 	toJsonValue,
 } from "../shared/catalog.ts";
 import type { SparkKind } from "./fx.ts";
 import { initSparkSystem, isSfxMuted, toggleSfxMuted, triggerElementSparks } from "./fx.ts";
-
-interface ApiRequestPayload {
-	direction?: VoteDirection;
-	tauntId?: string;
-}
+import {
+	castDirectVote,
+	fetchDirectState,
+	sendDirectTaunt,
+	triggerDirectPullPlug,
+} from "./supabase-direct.ts";
 
 const I18N: Record<Lang, Record<string, string>> = {
 	zh: {
@@ -126,29 +127,6 @@ function getErrorText(error: unknown, fallback: string): string {
 
 function formatNum(n: number): string {
 	return new Intl.NumberFormat(currentLang === "zh" ? "zh-CN" : "en-US").format(n);
-}
-
-async function apiRequest(path: string, body?: ApiRequestPayload): Promise<AppStateResponse> {
-	const headers: Record<string, string> = {};
-	if (body) {
-		headers["Content-Type"] = "application/json";
-	}
-	if (simulatedDemoCity) {
-		headers["X-Demo-City"] = simulatedDemoCity;
-	}
-	const response = await fetch(path, {
-		method: body ? "POST" : "GET",
-		headers,
-		body: body ? JSON.stringify(body) : undefined,
-	});
-	const rawText = await response.text();
-	const parsed = toJsonValue(JSON.parse(rawText));
-	if (!response.ok) {
-		const errMsg =
-			isJsonObject(parsed) && typeof parsed.error === "string" ? parsed.error : "Request failed";
-		throw new Error(errMsg);
-	}
-	return parseAppStatePayload(parsed);
 }
 
 function setupModernDialogFallbacks(): void {
@@ -578,7 +556,7 @@ async function handleVote(direction: VoteDirection): Promise<void> {
 		renderQuotaStatus(appState.dailyVotesUsed, appState.dailyVoteLimit);
 	}
 	try {
-		const next = await apiRequest("/api/vote", { direction });
+		const next = await castDirectVote(direction, simulatedDemoCity);
 		isVoteInFlight = false;
 		renderDynamicState(next, true);
 		broadcastLocalTabSync();
@@ -618,7 +596,7 @@ async function handleVote(direction: VoteDirection): Promise<void> {
 
 async function handlePresetTaunt(tauntId: string): Promise<void> {
 	try {
-		const next = await apiRequest("/api/taunt", { tauntId });
+		const next = await sendDirectTaunt(tauntId, simulatedDemoCity);
 		renderDynamicState(next, true);
 		broadcastLocalTabSync();
 	} catch (error: unknown) {
@@ -645,7 +623,7 @@ async function handlePullPlug(): Promise<void> {
 	dialog.showModal();
 
 	try {
-		const next = await apiRequest("/api/pull-plug", {});
+		const next = await triggerDirectPullPlug(simulatedDemoCity);
 		renderDynamicState(next, true);
 		broadcastLocalTabSync();
 
@@ -670,7 +648,20 @@ function createPresenceKey(): string {
 
 async function refreshStateFromServer(announceNewTopEvent: boolean): Promise<void> {
 	try {
-		const fresh = await apiRequest("/api/state");
+		const fresh = await fetchDirectState(simulatedDemoCity, (lateGeo) => {
+			if (!appState || simulatedDemoCity) {
+				return;
+			}
+			appState = {
+				...appState,
+				viewerCity: lateGeo.cityZh,
+				viewerCityEn: lateGeo.cityEn,
+			};
+			const cityLabel = byId("viewer-city-label");
+			if (cityLabel) {
+				cityLabel.textContent = currentLang === "zh" ? appState.viewerCity : appState.viewerCityEn;
+			}
+		});
 		feedLoadError = "";
 		renderDynamicState(fresh, announceNewTopEvent);
 		connectRealtimeOrFallback(fresh);
@@ -724,7 +715,7 @@ function connectRealtimeOrFallback(state: AppStateResponse): void {
 							config: {
 								broadcast: { ack: false, self: false },
 								presence: { key: presenceKey, enabled: true },
-								postgres_changes: [{ event: "*", schema: "public", table: "activity_feed" }],
+								postgres_changes: [{ event: "*", schema: "public", table: REALTIME_FEED_TABLE }],
 								private: false,
 							},
 							access_token: state.supabaseAnonKey,
@@ -882,7 +873,7 @@ function bindEvents(): void {
 	if (demoSelect) {
 		demoSelect.addEventListener("change", () => {
 			simulatedDemoCity = demoSelect.value;
-			void apiRequest("/api/state").then((fresh) => {
+			void fetchDirectState(simulatedDemoCity).then((fresh) => {
 				renderDynamicState(fresh, false);
 			});
 		});

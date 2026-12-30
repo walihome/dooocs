@@ -1,0 +1,35 @@
+name: Deploy to Aliyun OSS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site for OSS
+        run: npm run build:oss
+
+      - name: Upload dist to Aliyun Hangzhou OSS
+        env:
+          ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID }}
+          ACCESS_KEY_SECRET: ${{ secrets.ACCESS_KEY_SECRET }}
+          OSS_BUCKET: dooocs
+          OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
+          DIST_DIR: dist
+        run: node scripts/upload-oss.mjs

@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "cf dev",
 		"build": "cf build",
+		"build:oss": "vp build --config vite.static.config.ts && cp dist/index.html dist/404.html",
 		"deploy": "cf deploy",
 		"check": "cf workers types && vp check",
 		"format": "vp fmt",

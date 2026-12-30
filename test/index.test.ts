@@ -1,6 +1,12 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 import type { AppStateResponse } from "../shared/catalog.ts";
+import {
+	HANGZHOU_SUPABASE_ANON_KEY,
+	HANGZHOU_SUPABASE_URL,
+	normalizeCityLabel,
+	parseSupabaseRpcStatePayload,
+} from "../shared/catalog.ts";
 
 describe("dooocs Programmer Doomsday Clock Worker API", () => {
 	it("returns clean zero-baseline clock state, empty city lists, and empty live feed initially", async () => {
@@ -139,5 +145,51 @@ describe("dooocs Programmer Doomsday Clock Worker API", () => {
 		expect(resetRes.status).toBe(200);
 		const resetState = await resetRes.json<AppStateResponse>();
 		expect(resetState.dailyVotesUsed).toBe(0);
+	});
+
+	it("parses direct Hangzhou Supabase RPC payloads and normalizes domestic city labels", () => {
+		expect(normalizeCityLabel("宁波")).toEqual({ zh: "宁波", en: "Ningbo" });
+		expect(normalizeCityLabel("Los Angeles")).toEqual({ zh: "洛杉矶", en: "Los Angeles" });
+
+		const parsed = parseSupabaseRpcStatePayload(
+			{
+				server_time: "2026-12-30T03:30:00Z",
+				clock: {
+					base_target_at: "2029-10-24T00:00:00Z",
+					offset_seconds: -86_400,
+					accelerate_count: 10,
+					extend_count: 4,
+					pull_plug_count: 2,
+					updated_at: "2026-12-30T03:29:00Z",
+				},
+				daily_votes_used: 3,
+				daily_vote_limit: 10,
+				anxious_top3: [{ city: "杭州", accelerate_votes: 6, extend_votes: 1 }],
+				stubborn_top3: [{ city: "上海", accelerate_votes: 2, extend_votes: 3 }],
+				feed: [
+					{
+						id: 42,
+						event_type: "accelerate",
+						city: "深圳",
+						message_zh: "测试加速",
+						message_en: "Test speed up",
+						delta_label: "-24h",
+						created_at: "2026-12-30T03:29:00Z",
+					},
+				],
+			},
+			{ cityZh: "杭州", cityEn: "Hangzhou" },
+			HANGZHOU_SUPABASE_URL,
+			HANGZHOU_SUPABASE_ANON_KEY,
+		);
+
+		expect(parsed.mode).toBe("supabase");
+		expect(parsed.viewerCity).toBe("杭州");
+		expect(parsed.viewerCityEn).toBe("Hangzhou");
+		expect(parsed.dailyVotesUsed).toBe(3);
+		expect(parsed.clock.accelerateCount).toBe(10);
+		expect(parsed.anxiousTop3[0]?.cityEn).toBe("Hangzhou");
+		expect(parsed.stubbornTop3[0]?.cityEn).toBe("Shanghai");
+		expect(parsed.feed[0]?.cityEn).toBe("Shenzhen");
 	});
 });

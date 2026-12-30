@@ -1,4 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
+import { HANGZHOU_SUPABASE_ANON_KEY, HANGZHOU_SUPABASE_URL } from "./shared/catalog.ts";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig(({ mode }) => ({
@@ -21,14 +22,8 @@ export default defineConfig(({ mode }) => ({
 		},
 		env: {
 			ASSETS: bindings.assets(),
-			SUPABASE_URL: bindings.text(
-				mode === "test" ? "" : "https://tazgzkcramixsuviumca.supabase.co",
-			),
-			SUPABASE_ANON_KEY: bindings.text(
-				mode === "test"
-					? ""
-					: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhemd6a2NyYW1peHN1dml1bWNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNTkxOTQsImV4cCI6MjExMzkzNTE5NH0.nn5RUoyVmBeJcKxEj-fJCZLsQJgb5Uf4gOdbSDSry7A",
-			),
+			SUPABASE_URL: bindings.text(mode === "test" ? "" : HANGZHOU_SUPABASE_URL),
+			SUPABASE_ANON_KEY: bindings.text(mode === "test" ? "" : HANGZHOU_SUPABASE_ANON_KEY),
 			SUPABASE_SERVICE_ROLE_KEY: bindings.text(""),
 		},
 	},

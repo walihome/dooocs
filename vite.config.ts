@@ -18,8 +18,8 @@ export default defineConfig({
 				rules: { "import/no-namespace": "off" },
 			},
 			{
-				// Workers Logs captures console output from the Worker.
-				files: ["src/**"],
+				// Workers Logs and CLI deploy scripts allow standard log/warn/error output.
+				files: ["src/**", "scripts/**"],
 				rules: {
 					"no-console": ["error", { allow: ["log", "warn", "error"] }],
 				},

@@ -51,6 +51,13 @@ export interface AppStateResponse {
 	feed: Array<ActivityEvent>;
 }
 
+export interface ViewerGeo {
+	cityZh: string;
+	cityEn: string;
+	region: string;
+	country: string;
+}
+
 export interface PresetTaunt {
 	id: string;
 	shortZh: string;
@@ -62,6 +69,109 @@ export interface PresetTaunt {
 export const VOTE_STEP_SECONDS = 86_400;
 export const DAILY_VOTE_LIMIT = 10;
 export const BASE_DOOMSDAY_ISO = "2029-10-24T00:00:00.000Z";
+
+export const HANGZHOU_SUPABASE_URL = "https://spb-bp1i9c0v2h0d8a82.supabase.opentrust.net";
+export const HANGZHOU_SUPABASE_ANON_KEY =
+	"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiIsInJlZiI6InNwYi1icDFpOWMwdjJoMGQ4YTgyIiwiaXNzIjoic3VwYWJhc2UiLCJpYXQiOjE3OTU5MzcyNTMsImV4cCI6MjExMTUxMzI1M30.qviOLz7oj6_yWTFyAVV1_1ALBDk0Qrh1g_1LrKqfBMU";
+export const REALTIME_FEED_TABLE = "dooocs_activity_feed";
+
+export const CITY_NAME_MAP: Readonly<Record<string, { zh: string; en: string }>> = {
+	hangzhou: { zh: "杭州", en: "Hangzhou" },
+	杭州: { zh: "杭州", en: "Hangzhou" },
+	beijing: { zh: "北京", en: "Beijing" },
+	北京: { zh: "北京", en: "Beijing" },
+	shanghai: { zh: "上海", en: "Shanghai" },
+	上海: { zh: "上海", en: "Shanghai" },
+	shenzhen: { zh: "深圳", en: "Shenzhen" },
+	深圳: { zh: "深圳", en: "Shenzhen" },
+	chengdu: { zh: "成都", en: "Chengdu" },
+	成都: { zh: "成都", en: "Chengdu" },
+	guangzhou: { zh: "广州", en: "Guangzhou" },
+	广州: { zh: "广州", en: "Guangzhou" },
+	wuhan: { zh: "武汉", en: "Wuhan" },
+	武汉: { zh: "武汉", en: "Wuhan" },
+	nanjing: { zh: "南京", en: "Nanjing" },
+	南京: { zh: "南京", en: "Nanjing" },
+	suzhou: { zh: "苏州", en: "Suzhou" },
+	苏州: { zh: "苏州", en: "Suzhou" },
+	chongqing: { zh: "重庆", en: "Chongqing" },
+	重庆: { zh: "重庆", en: "Chongqing" },
+	xian: { zh: "西安", en: "Xi'an" },
+	"xi'an": { zh: "西安", en: "Xi'an" },
+	西安: { zh: "西安", en: "Xi'an" },
+	changsha: { zh: "长沙", en: "Changsha" },
+	长沙: { zh: "长沙", en: "Changsha" },
+	xiamen: { zh: "厦门", en: "Xiamen" },
+	厦门: { zh: "厦门", en: "Xiamen" },
+	hefei: { zh: "合肥", en: "Hefei" },
+	合肥: { zh: "合肥", en: "Hefei" },
+	tianjin: { zh: "天津", en: "Tianjin" },
+	天津: { zh: "天津", en: "Tianjin" },
+	qingdao: { zh: "青岛", en: "Qingdao" },
+	青岛: { zh: "青岛", en: "Qingdao" },
+	zhengzhou: { zh: "郑州", en: "Zhengzhou" },
+	郑州: { zh: "郑州", en: "Zhengzhou" },
+	ningbo: { zh: "宁波", en: "Ningbo" },
+	宁波: { zh: "宁波", en: "Ningbo" },
+	wuxi: { zh: "无锡", en: "Wuxi" },
+	无锡: { zh: "无锡", en: "Wuxi" },
+	dongguan: { zh: "东莞", en: "Dongguan" },
+	东莞: { zh: "东莞", en: "Dongguan" },
+	foshan: { zh: "佛山", en: "Foshan" },
+	佛山: { zh: "佛山", en: "Foshan" },
+	zhuhai: { zh: "珠海", en: "Zhuhai" },
+	珠海: { zh: "珠海", en: "Zhuhai" },
+	fuzhou: { zh: "福州", en: "Fuzhou" },
+	福州: { zh: "福州", en: "Fuzhou" },
+	jinan: { zh: "济南", en: "Jinan" },
+	济南: { zh: "济南", en: "Jinan" },
+	dalian: { zh: "大连", en: "Dalian" },
+	大连: { zh: "大连", en: "Dalian" },
+	shenyang: { zh: "沈阳", en: "Shenyang" },
+	沈阳: { zh: "沈阳", en: "Shenyang" },
+	harbin: { zh: "哈尔滨", en: "Harbin" },
+	哈尔滨: { zh: "哈尔滨", en: "Harbin" },
+	changchun: { zh: "长春", en: "Changchun" },
+	长春: { zh: "长春", en: "Changchun" },
+	shijiazhuang: { zh: "石家庄", en: "Shijiazhuang" },
+	石家庄: { zh: "石家庄", en: "Shijiazhuang" },
+	taiyuan: { zh: "太原", en: "Taiyuan" },
+	太原: { zh: "太原", en: "Taiyuan" },
+	nanchang: { zh: "南昌", en: "Nanchang" },
+	南昌: { zh: "南昌", en: "Nanchang" },
+	kunming: { zh: "昆明", en: "Kunming" },
+	昆明: { zh: "昆明", en: "Kunming" },
+	guiyang: { zh: "贵阳", en: "Guiyang" },
+	贵阳: { zh: "贵阳", en: "Guiyang" },
+	nanning: { zh: "南宁", en: "Nanning" },
+	南宁: { zh: "南宁", en: "Nanning" },
+	haikou: { zh: "海口", en: "Haikou" },
+	海口: { zh: "海口", en: "Haikou" },
+	urumqi: { zh: "乌鲁木齐", en: "Urumqi" },
+	乌鲁木齐: { zh: "乌鲁木齐", en: "Urumqi" },
+	"hong kong": { zh: "香港", en: "Hong Kong" },
+	香港: { zh: "香港", en: "Hong Kong" },
+	macau: { zh: "澳门", en: "Macau" },
+	澳门: { zh: "澳门", en: "Macau" },
+	taipei: { zh: "台北", en: "Taipei" },
+	台北: { zh: "台北", en: "Taipei" },
+	tokyo: { zh: "东京", en: "Tokyo" },
+	东京: { zh: "东京", en: "Tokyo" },
+	singapore: { zh: "新加坡", en: "Singapore" },
+	新加坡: { zh: "新加坡", en: "Singapore" },
+	"san francisco": { zh: "旧金山", en: "San Francisco" },
+	"san jose": { zh: "硅谷", en: "Silicon Valley" },
+	旧金山: { zh: "旧金山", en: "San Francisco" },
+	硅谷: { zh: "硅谷", en: "Silicon Valley" },
+	"los angeles": { zh: "洛杉矶", en: "Los Angeles" },
+	洛杉矶: { zh: "洛杉矶", en: "Los Angeles" },
+	seattle: { zh: "西雅图", en: "Seattle" },
+	西雅图: { zh: "西雅图", en: "Seattle" },
+	"new york": { zh: "纽约", en: "New York" },
+	纽约: { zh: "纽约", en: "New York" },
+	london: { zh: "伦敦", en: "London" },
+	伦敦: { zh: "伦敦", en: "London" },
+};
 
 export const PRESET_TAUNTS: ReadonlyArray<PresetTaunt> = [
 	{
@@ -160,6 +270,31 @@ export const EXTEND_COMMIT_TEMPLATES: ReadonlyArray<{ zh: string; en: string }> 
 	},
 ];
 
+export function normalizeCityLabel(rawCity: string): { zh: string; en: string } {
+	const trimmed = rawCity.trim();
+	if (!trimmed) {
+		return { zh: "杭州", en: "Hangzhou" };
+	}
+	const found = CITY_NAME_MAP[trimmed.toLowerCase()];
+	if (found) {
+		return found;
+	}
+	const safe = trimmed
+		.replaceAll(/[^\p{L}\p{N}\s'-]/gu, "")
+		.slice(0, 24)
+		.trim();
+	if (!safe) {
+		return { zh: "赛博防空洞", en: "Cyber Bunker" };
+	}
+	return { zh: safe, en: safe };
+}
+
+export function buildTargetTimestampMs(baseIso: string, offsetSeconds: number): number {
+	const baseMs = Date.parse(baseIso);
+	const validBase = Number.isFinite(baseMs) ? baseMs : Date.parse(BASE_DOOMSDAY_ISO);
+	return validBase + offsetSeconds * 1000;
+}
+
 export function toJsonValue(raw: unknown): JsonValue {
 	if (
 		raw === null ||
@@ -208,6 +343,77 @@ export function parseEventType(raw: string): EventType {
 		return raw;
 	}
 	return "taunt";
+}
+
+export function parseSupabaseRpcStatePayload(
+	raw: JsonValue,
+	geo: { cityZh: string; cityEn: string },
+	supabaseUrl: string,
+	supabaseAnonKey: string,
+): AppStateResponse {
+	if (!isJsonObject(raw)) {
+		throw new Error("Invalid Supabase RPC payload");
+	}
+	const clockRow = isJsonObject(raw.clock) ? raw.clock : {};
+	const baseTargetAt = asString(clockRow.base_target_at, BASE_DOOMSDAY_ISO);
+	const offsetSeconds = asNumber(clockRow.offset_seconds, 0);
+
+	const parseSnakeCities = (arr: JsonValue | undefined): Array<CityStat> => {
+		if (!Array.isArray(arr)) {
+			return [];
+		}
+		return arr.filter(isJsonObject).map((row) => {
+			const label = normalizeCityLabel(asString(row.city, "杭州"));
+			return {
+				city: label.zh,
+				cityEn: label.en,
+				accelerateVotes: asNumber(row.accelerate_votes),
+				extendVotes: asNumber(row.extend_votes),
+			};
+		});
+	};
+
+	const feed: Array<ActivityEvent> = Array.isArray(raw.feed)
+		? raw.feed.filter(isJsonObject).map((row) => {
+				const label = normalizeCityLabel(asString(row.city, "杭州"));
+				return {
+					id: asNumber(row.id, 1),
+					eventType: parseEventType(asString(row.event_type, "taunt")),
+					city: label.zh,
+					cityEn: label.en,
+					messageZh: asString(row.message_zh),
+					messageEn: asString(row.message_en),
+					deltaLabel: asString(row.delta_label),
+					createdAt: asString(row.created_at, new Date().toISOString()),
+				};
+			})
+		: [];
+
+	const dailyLimit = Math.max(1, asNumber(raw.daily_vote_limit, DAILY_VOTE_LIMIT));
+	const dailyUsed = Math.min(dailyLimit, Math.max(0, asNumber(raw.daily_votes_used, 0)));
+
+	return {
+		mode: "supabase",
+		viewerCity: geo.cityZh,
+		viewerCityEn: geo.cityEn,
+		supabaseUrl,
+		supabaseAnonKey,
+		serverTime: asString(raw.server_time, new Date().toISOString()),
+		clock: {
+			baseTargetAt,
+			offsetSeconds,
+			targetTimestampMs: buildTargetTimestampMs(baseTargetAt, offsetSeconds),
+			accelerateCount: asNumber(clockRow.accelerate_count, 0),
+			extendCount: asNumber(clockRow.extend_count, 0),
+			pullPlugCount: asNumber(clockRow.pull_plug_count, 0),
+			updatedAt: asString(clockRow.updated_at, new Date().toISOString()),
+		},
+		dailyVotesUsed: dailyUsed,
+		dailyVoteLimit: dailyLimit,
+		anxiousTop3: parseSnakeCities(raw.anxious_top3),
+		stubbornTop3: parseSnakeCities(raw.stubborn_top3),
+		feed,
+	};
 }
 
 export function parseAppStatePayload(raw: JsonValue): AppStateResponse {

@@ -15,11 +15,13 @@ import {
 	VOTE_STEP_SECONDS,
 	asNumber,
 	asString,
+	buildTargetTimestampMs,
 	isJsonObject,
+	normalizeCityLabel,
 	parseEventType,
+	parseSupabaseRpcStatePayload,
 } from "../shared/catalog.ts";
 import type { ResolvedGeo } from "./geo.ts";
-import { normalizeCityLabel } from "./geo.ts";
 
 const DEMO_CACHE_KEY = "https://internal.dooocs.local/v2/demo-state";
 const MIN_OFFSET_SECONDS = -77_760_000;
@@ -68,12 +70,6 @@ interface StoredDemoState {
 	dailyQuotas: Record<string, number>;
 	feed: Array<ActivityEvent>;
 	nextEventId: number;
-}
-
-function buildTargetTimestampMs(baseIso: string, offsetSeconds: number): number {
-	const baseMs = Date.parse(baseIso);
-	const validBase = Number.isFinite(baseMs) ? baseMs : Date.parse(BASE_DOOMSDAY_ISO);
-	return validBase + offsetSeconds * 1000;
 }
 
 function createInitialDemoState(): StoredDemoState {
@@ -274,61 +270,6 @@ async function supabaseFetch(
 	return response.json<JsonValue>();
 }
 
-function parseSupabaseClock(raw: JsonValue): ClockState {
-	const row = Array.isArray(raw)
-		? isJsonObject(raw[0])
-			? raw[0]
-			: {}
-		: isJsonObject(raw)
-			? raw
-			: {};
-	const baseTargetAt = asString(row.base_target_at, BASE_DOOMSDAY_ISO);
-	const offsetSeconds = asNumber(row.offset_seconds, 0);
-	return {
-		baseTargetAt,
-		offsetSeconds,
-		targetTimestampMs: buildTargetTimestampMs(baseTargetAt, offsetSeconds),
-		accelerateCount: asNumber(row.accelerate_count, 0),
-		extendCount: asNumber(row.extend_count, 0),
-		pullPlugCount: asNumber(row.pull_plug_count, 0),
-		updatedAt: asString(row.updated_at, new Date().toISOString()),
-	};
-}
-
-function parseSupabaseCities(raw: JsonValue): Array<CityStat> {
-	if (!Array.isArray(raw)) {
-		return [];
-	}
-	return raw.filter(isJsonObject).map((row) => {
-		const label = normalizeCityLabel(asString(row.city, "杭州"));
-		return {
-			city: label.zh,
-			cityEn: label.en,
-			accelerateVotes: asNumber(row.accelerate_votes),
-			extendVotes: asNumber(row.extend_votes),
-		};
-	});
-}
-
-function parseSupabaseFeed(raw: JsonValue): Array<ActivityEvent> {
-	if (!Array.isArray(raw)) {
-		return [];
-	}
-	return raw.filter(isJsonObject).map((row) => {
-		const label = normalizeCityLabel(asString(row.city, "杭州"));
-		return {
-			id: asNumber(row.id, 1),
-			eventType: parseEventType(asString(row.event_type, "taunt")),
-			city: label.zh,
-			cityEn: label.en,
-			messageZh: asString(row.message_zh),
-			messageEn: asString(row.message_en),
-			deltaLabel: asString(row.delta_label),
-			createdAt: asString(row.created_at, new Date().toISOString()),
-		};
-	});
-}
-
 export async function getFullState(
 	env: Env,
 	geo: ResolvedGeo,
@@ -340,39 +281,19 @@ export async function getFullState(
 		return formatDemoResponse(demo, geo, voterHash);
 	}
 
-	const [clockRaw, anxiousRaw, stubbornRaw, feedRaw, usageRaw] = await Promise.all([
-		supabaseFetch(supabase, "/rest/v1/clock_state?id=eq.1&select=*"),
-		supabaseFetch(
-			supabase,
-			"/rest/v1/city_stats?accelerate_votes=gt.0&select=*&order=accelerate_votes.desc&limit=3",
-		),
-		supabaseFetch(
-			supabase,
-			"/rest/v1/city_stats?extend_votes=gt.0&select=*&order=extend_votes.desc&limit=3",
-		),
-		supabaseFetch(supabase, "/rest/v1/activity_feed?select=*&order=created_at.desc&limit=18"),
-		supabaseFetch(
-			supabase,
-			"/rest/v1/rpc/get_daily_vote_usage",
-			"POST",
-			JSON.stringify({ p_voter_hash: voterHash }),
-		),
-	]);
+	const raw = await supabaseFetch(
+		supabase,
+		"/rest/v1/rpc/dooocs_get_state",
+		"POST",
+		JSON.stringify({ p_voter_token: voterHash }),
+	);
 
-	return {
-		mode: "supabase",
-		viewerCity: geo.cityZh,
-		viewerCityEn: geo.cityEn,
-		supabaseUrl: supabase.url,
-		supabaseAnonKey: supabase.anonKey,
-		serverTime: new Date().toISOString(),
-		clock: parseSupabaseClock(clockRaw),
-		dailyVotesUsed: Math.min(DAILY_VOTE_LIMIT, Math.max(0, asNumber(usageRaw, 0))),
-		dailyVoteLimit: DAILY_VOTE_LIMIT,
-		anxiousTop3: parseSupabaseCities(anxiousRaw),
-		stubbornTop3: parseSupabaseCities(stubbornRaw),
-		feed: parseSupabaseFeed(feedRaw),
-	};
+	return parseSupabaseRpcStatePayload(
+		raw,
+		{ cityZh: geo.cityZh, cityEn: geo.cityEn },
+		supabase.url,
+		supabase.anonKey,
+	);
 }
 
 function pickRandomTemplate(list: ReadonlyArray<{ zh: string; en: string }>): {
@@ -403,9 +324,9 @@ export async function castVote(
 	const supabase = resolveSupabaseConfig(env);
 	if (supabase) {
 		try {
-			await supabaseFetch(
+			const raw = await supabaseFetch(
 				supabase,
-				"/rest/v1/rpc/cast_clock_vote",
+				"/rest/v1/rpc/dooocs_cast_vote",
 				"POST",
 				JSON.stringify({
 					p_direction: direction,
@@ -413,8 +334,14 @@ export async function castVote(
 					p_region: geo.region,
 					p_country: geo.country,
 					p_variant: variant,
-					p_voter_hash: voterHash,
+					p_voter_token: voterHash,
 				}),
+			);
+			return parseSupabaseRpcStatePayload(
+				raw,
+				{ cityZh: geo.cityZh, cityEn: geo.cityEn },
+				supabase.url,
+				supabase.anonKey,
 			);
 		} catch (error: unknown) {
 			if (error instanceof Error && error.message.includes("DAILY_VOTE_LIMIT_REACHED")) {
@@ -422,7 +349,6 @@ export async function castVote(
 			}
 			throw error;
 		}
-		return getFullState(env, geo, voterHash);
 	}
 
 	const demo = await readDemoState();
@@ -483,17 +409,23 @@ export async function sendPresetTaunt(
 
 	const supabase = resolveSupabaseConfig(env);
 	if (supabase) {
-		await supabaseFetch(
+		const raw = await supabaseFetch(
 			supabase,
-			"/rest/v1/rpc/record_preset_event",
+			"/rest/v1/rpc/dooocs_record_event",
 			"POST",
 			JSON.stringify({
 				p_event_type: "taunt",
 				p_city: geo.cityZh,
 				p_taunt_id: preset.id,
+				p_voter_token: voterHash,
 			}),
 		);
-		return getFullState(env, geo, voterHash);
+		return parseSupabaseRpcStatePayload(
+			raw,
+			{ cityZh: geo.cityZh, cityEn: geo.cityEn },
+			supabase.url,
+			supabase.anonKey,
+		);
 	}
 
 	const demo = await readDemoState();
@@ -524,17 +456,23 @@ export async function triggerPullPlug(
 
 	const supabase = resolveSupabaseConfig(env);
 	if (supabase) {
-		await supabaseFetch(
+		const raw = await supabaseFetch(
 			supabase,
-			"/rest/v1/rpc/record_preset_event",
+			"/rest/v1/rpc/dooocs_record_event",
 			"POST",
 			JSON.stringify({
 				p_event_type: "plug",
 				p_city: geo.cityZh,
 				p_taunt_id: "",
+				p_voter_token: voterHash,
 			}),
 		);
-		return getFullState(env, geo, voterHash);
+		return parseSupabaseRpcStatePayload(
+			raw,
+			{ cityZh: geo.cityZh, cityEn: geo.cityEn },
+			supabase.url,
+			supabase.anonKey,
+		);
 	}
 
 	const demo = await readDemoState();
