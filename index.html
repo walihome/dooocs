@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="color-scheme" content="dark" />
+		<title>dooocs // 程序员岗位消失倒计时 · Dev Jobs Countdown</title>
+		<meta
+			name="description"
+			content="距离程序员岗位消失还剩多久？全网给加速或减速投票、城市双榜与一线工位实时动态。"
+		/>
+		<link
+			rel="icon"
+			href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23070a0d'/><text x='50%25' y='56%25' font-size='38' text-anchor='middle' dominant-baseline='middle' fill='%2300e676' font-family='monospace'>⌘</text></svg>"
+		/>
+		<link rel="stylesheet" href="/client/styles.css" />
+	</head>
+	<body>
+		<div class="crt-scanlines" aria-hidden="true"></div>
+		<canvas id="spark-canvas" class="spark-canvas" aria-hidden="true"></canvas>
+
+		<!-- 顶栏：品牌 + 实时在线心跳 + 所在城市 + 中英切换 -->
+		<header class="topbar">
+			<div class="topbar-inner">
+				<div class="brand-group">
+					<span class="brand-badge">dooocs</span>
+					<span class="brand-slash">//</span>
+					<span class="brand-sub" data-i18n="brandSub">程序员末日时钟</span>
+				</div>
+
+				<div class="status-cluster">
+					<div class="bunker-presence">
+						<span class="pulse-dot" aria-hidden="true"></span>
+						<span id="presence-text">此刻有 1 位程序员正在摸鱼盯表</span>
+					</div>
+
+					<div class="geo-pill">
+						<span aria-hidden="true">📍</span>
+						<span id="viewer-city-label">杭州</span>
+						<select
+							id="demo-city-select"
+							class="demo-city-select"
+							aria-label="切换本地模拟城市"
+							hidden
+						>
+							<option value="Hangzhou">模拟: 杭州</option>
+							<option value="Shenzhen">模拟: 深圳</option>
+							<option value="Beijing">模拟: 北京</option>
+							<option value="Chengdu">模拟: 成都</option>
+							<option value="Shanghai">模拟: 上海</option>
+							<option value="Guangzhou">模拟: 广州</option>
+							<option value="San Francisco">模拟: 旧金山</option>
+						</select>
+					</div>
+
+					<button type="button" id="sfx-toggle" class="lang-btn sfx-btn" aria-pressed="true">
+						<span id="sfx-icon" aria-hidden="true">🔊</span>
+						<span data-i18n="sfxLabel">音效</span>
+					</button>
+
+					<button
+						type="button"
+						id="lang-toggle"
+						class="lang-btn"
+						aria-label="EN — Switch to English"
+					>
+						EN
+					</button>
+				</div>
+			</div>
+		</header>
+
+		<main class="container">
+			<!-- 模块 1：全网众筹末日倒计时大屏 -->
+			<section class="hero-panel terminal-card" aria-labelledby="hero-heading">
+				<div class="panel-bar">
+					<span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+					<span class="panel-path">dooocs:~$ watch -n 0.1 ./dev_jobs_remaining</span>
+					<span id="engine-badge" class="engine-badge">LIVE</span>
+				</div>
+
+				<!-- 实时飘过弹幕层 -->
+				<div id="barrage-stage" class="barrage-stage" aria-hidden="true"></div>
+
+				<div class="hero-body">
+					<p class="eyebrow" id="hero-heading" data-i18n="heroEyebrow">
+						THE PROGRAMMER DOOMSDAY CLOCK
+					</p>
+
+					<h1 class="hero-title" data-i18n="heroTitle">距离程序员岗位消失还剩</h1>
+
+					<div class="clock-grid" role="timer" aria-live="off">
+						<div class="clock-cell">
+							<span class="clock-num" id="cd-years">02</span>
+							<span class="clock-unit" data-i18n="unitYears">年</span>
+						</div>
+						<span class="clock-sep" aria-hidden="true">:</span>
+						<div class="clock-cell">
+							<span class="clock-num" id="cd-days">269</span>
+							<span class="clock-unit" data-i18n="unitDays">天</span>
+						</div>
+						<span class="clock-sep" aria-hidden="true">:</span>
+						<div class="clock-cell">
+							<span class="clock-num" id="cd-hours">06</span>
+							<span class="clock-unit" data-i18n="unitHours">时</span>
+						</div>
+						<span class="clock-sep" aria-hidden="true">:</span>
+						<div class="clock-cell">
+							<span class="clock-num" id="cd-mins">18</span>
+							<span class="clock-unit" data-i18n="unitMins">分</span>
+						</div>
+						<span class="clock-sep" aria-hidden="true">:</span>
+						<div class="clock-cell clock-cell-sec">
+							<span class="clock-num" id="cd-secs">42.8</span>
+							<span class="clock-unit" data-i18n="unitSecs">秒</span>
+						</div>
+					</div>
+
+					<p id="offset-summary" class="offset-summary">
+						全网投票尚未偏移初始倒计时（当前累计 0 天）
+					</p>
+
+					<!-- 加速派 vs 减速派 拔河进度条 -->
+					<div class="tug-wrap">
+						<div class="tug-labels">
+							<span class="tug-left">
+								🔴 <strong data-i18n="campDoom">加速派</strong>
+								<span id="accel-count">0</span>
+							</span>
+							<span id="tug-ratio" class="tug-mid">0% vs 0%</span>
+							<span class="tug-right">
+								<span id="extend-count">0</span>
+								<strong data-i18n="campExtend">减速派</strong> 🟢
+							</span>
+						</div>
+						<div class="tug-track" aria-hidden="true">
+							<div id="tug-fill-doom" class="tug-fill-doom" style="inline-size: 50%"></div>
+						</div>
+					</div>
+
+					<!-- 核心对立投票双按钮 -->
+					<div class="vote-actions">
+						<button type="button" id="btn-accelerate" class="vote-btn vote-btn-doom">
+							<span class="vote-delta" data-i18n="btnAccelDelta">倒计时 -1 天</span>
+							<span class="vote-main" data-i18n="btnAccelMain">🔴 给加速投一票</span>
+							<span class="vote-sub" data-i18n="btnAccelSub"
+								>AI 替代太快了，岗位消失会更快到来</span
+							>
+						</button>
+
+						<button type="button" id="btn-extend" class="vote-btn vote-btn-life">
+							<span class="vote-delta" data-i18n="btnExtendDelta">倒计时 +1 天</span>
+							<span class="vote-main" data-i18n="btnExtendMain">🟢 给减速投一票</span>
+							<span class="vote-sub" data-i18n="btnExtendSub"
+								>复杂业务离不开人，岗位没那么快消失</span
+							>
+						</button>
+					</div>
+
+					<p id="vote-feedback" class="vote-feedback" role="status"></p>
+				</div>
+			</section>
+
+			<!-- 模块 2：地域双榜 Top 3 -->
+			<div class="dual-grid">
+				<article class="terminal-card rank-card rank-card-doom">
+					<div class="rank-header">
+						<div>
+							<span class="rank-tag rank-tag-doom" data-i18n="anxiousTag">TOP 3 · 加速榜</span>
+							<h2 class="section-title" data-i18n="anxiousTitle">😱 全网最焦虑城市 Top 3</h2>
+						</div>
+						<span class="rank-desc" data-i18n="anxiousDesc">给「加速」投票最多的城市</span>
+					</div>
+					<ol id="anxious-list" class="rank-list" role="list"></ol>
+				</article>
+
+				<article class="terminal-card rank-card rank-card-life">
+					<div class="rank-header">
+						<div>
+							<span class="rank-tag rank-tag-life" data-i18n="stubbornTag">TOP 3 · 减速榜</span>
+							<h2 class="section-title" data-i18n="stubbornTitle">🛡️ 全网最淡定城市 Top 3</h2>
+						</div>
+						<span class="rank-desc" data-i18n="stubbornDesc">给「减速」投票最多的城市</span>
+					</div>
+					<ol id="stubborn-list" class="rank-list" role="list"></ol>
+				</article>
+			</div>
+
+			<!-- 模块 3：一线实时动态 + 快捷现状打卡 -->
+			<section class="terminal-card bunker-section">
+				<div class="section-head">
+					<div>
+						<span class="section-kicker">$ tail -f /var/log/dev-jobs.log</span>
+						<h2 id="bunker-title" class="section-title" data-i18n="bunkerTitle">
+							一线工位 · 实时动态
+						</h2>
+					</div>
+					<span class="section-note" data-i18n="bunkerNote"
+						>点一句你的工位现状，实时同步到全网日志</span
+					>
+				</div>
+
+				<div
+					id="taunt-buttons"
+					class="taunt-grid"
+					role="group"
+					aria-labelledby="bunker-title"
+				></div>
+
+				<div class="log-window" aria-live="polite">
+					<ul id="feed-list" class="log-list" role="list"></ul>
+				</div>
+			</section>
+		</main>
+
+		<!-- 页脚 + 隐藏彩蛋：物理拔电源 -->
+		<footer class="footer">
+			<div class="footer-inner">
+				<div class="footer-meta">
+					<p>
+						<strong>dooocs</strong> ·
+						<span data-i18n="footerTagline">见证碳基程序员的黑色幽默时代</span>
+					</p>
+					<p class="footer-sub">
+						<span id="plug-counter-text">全球已有 0 人次试图物理拔电</span>
+					</p>
+				</div>
+
+				<button type="button" id="btn-pull-plug" class="plug-btn">
+					<span aria-hidden="true">🔌</span>
+					<span data-i18n="btnPullPlug">紧急措施：物理拔掉 AI 机房电源</span>
+				</button>
+			</div>
+		</footer>
+
+		<!-- 拔电源 403 故障彩蛋弹窗 -->
+		<dialog
+			id="plug-dialog"
+			class="cyber-dialog plug-glitch-dialog"
+			closedby="any"
+			aria-labelledby="plug-dialog-title"
+		>
+			<div class="dialog-frame plug-frame">
+				<div class="dialog-header">
+					<h1 id="plug-dialog-title" class="dialog-title text-danger">
+						ERR_BREAKER_403 // ACCESS DENIED
+					</h1>
+					<form method="dialog">
+						<button type="submit" class="dialog-close-btn" aria-label="Close" autofocus>✕</button>
+					</form>
+				</div>
+				<pre id="plug-terminal-output" class="plug-pre"></pre>
+				<form method="dialog" class="plug-footer">
+					<button type="submit" class="action-btn" data-i18n="btnPlugDismiss">
+						含泪回到工位继续改 Bug
+					</button>
+				</form>
+			</div>
+		</dialog>
+
+		<script type="module" src="/client/main.ts"></script>
+	</body>
+</html>

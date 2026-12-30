@@ -1,0 +1,5 @@
+# 复制本文件为 .dev.vars 并填入你的 Supabase 项目信息
+# 未填写时，Worker 会自动以内置本地演示模式 (demo mode) 运行，方便零配置直接预览！
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
